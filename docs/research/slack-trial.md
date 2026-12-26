@@ -1,0 +1,126 @@
+# Slack bridge trial without Slack
+
+Run on 2026-12-26 in a cloud container with 4 CPU cores and 15 GiB of memory. A
+small local server stood in for Slack with invented users and messages, on a
+network without internet access. **No Slack account was used and nothing reached
+Slack.** The owner chose to use bridges and to start with Slack (2026-12-26
+14:02 UTC (23:02 JST)).
+
+## Result
+
+- The bridge works with [Tuwunel](https://github.com/matrix-construct/tuwunel),
+  a lighter Matrix server than Synapse. Both programs together used about
+  **240 MiB of memory**.
+- A **separate reader account cannot act on Slack**. Its message, edit,
+  reaction, typing notice, read receipt and sign-in attempt all stopped at the
+  bridge.
+- Tuwunel's search does **not find Japanese words** inside a sentence, so an
+  agent needs its own search.
+- A simpler design works too: the Matrix server **pushes every message to a
+  read-only receiver**, which holds nothing it could write with.
+
+## Matrix server
+
+The stand-in offered 60 channels and 10 direct messages with 60 messages each.
+The bridge loaded the latest 50 from each, 3,500 in total.
+
+| | Tuwunel 2.1.1 | Synapse 1.167.1 with PostgreSQL 18 |
+| --- | --- | --- |
+| Loading the messages | All 3,500 within about 20 seconds | About 6 per second. Stopped before the end |
+| Memory of the server | 197 MiB | 175 MiB, and 116 MiB for PostgreSQL |
+| Memory of the bridge | 35 to 43 MiB | 54 MiB |
+| Parts to run | One program | Server and database |
+
+Synapse's memory was read after 482 messages and Tuwunel's after all 3,500, so
+the columns are not directly comparable. Synapse kept a little over one CPU core
+busy while loading. A run on SQLite was about as slow. Loading happens once per
+chat, so it matters less afterwards.
+
+Tuwunel depends mostly on [one developer](https://github.com/matrix-construct/tuwunel/graphs/contributors).
+Its project says that the government of Switzerland sponsors it. Moving
+to another server would need a new sign-in, and only the latest messages of each
+chat would load again.
+
+## Reader account
+
+The settings came from
+[Keeping the agent from acting](several-services.md#keeping-the-agent-from-acting):
+only the owner under `permissions`, no entry for the reader, relay off and
+`kick_matrix_users: false`. The same actions were sent from both accounts in the
+same channel. Reaction and edit were tested in a second run, with
+`kick_matrix_users` at its default.
+
+| Action in Matrix | Reader | Owner, as a control |
+| --- | --- | --- |
+| Send a message | Nothing reached the stand-in | `chat.postMessage` |
+| Typing notice | Nothing | `typing` on the websocket |
+| Read receipt | Nothing | `conversations.mark` |
+| Reaction | Nothing | `reactions.add` |
+| Edit | Nothing | `chat.update` |
+| Sign in through the bridge's bot | Refused | Works |
+
+The control shows that an owner's Matrix app **does** mark Slack as read.
+
+Renaming a room and deleting a message were not proven, because the owner's
+attempts produced no Slack call either.
+
+The reader stayed in its rooms after a restart with `kick_matrix_users` at its
+default. That does not show that the default is safe: the bridge removes others
+only when it has a complete member list, and the stand-in never gave one.
+
+## Receiver without an account
+
+The reader account needs someone to invite it to every room, and that job would
+hold the owner's token, which can post to Slack. A second trial avoided both. A
+small receiver was registered with Tuwunel as an
+[application service](https://spec.matrix.org/latest/application-service-api/)
+for all rooms, so that Tuwunel sends it every event.
+
+- All 3,500 messages, from channels and direct messages, arrived. The owner had
+  not joined any room and no reader existed.
+- New messages arrived too. One sent while the receiver was stopped arrived
+  after it started again.
+- The receiver needs only the token that proves the sender is Tuwunel
+  (`hs_token`). The token it could write with (`as_token`) stays out of its
+  configuration.
+- During the whole run the stand-in received only reading calls.
+- It must be registered before the sign-in to Slack, because earlier events are
+  not sent. If it loses its data, history is not sent again.
+
+The sign-in went through the bridge's
+[provisioning API](https://github.com/mautrix/go/blob/2c867a2/bridgev2/matrix/provisioning.go)
+instead of a chat message to its bot, so the Slack token never entered a Matrix
+room. The bridge keeps the token unencrypted in its own database.
+
+## Search
+
+After a message containing `明日の会議メモを共有します` arrived, the server's
+search for `会議` and `会議メモ` returned nothing. `履歴`, a separate word in
+the test messages, was found. Tuwunel
+[splits text](https://github.com/matrix-construct/tuwunel/blob/72fdf30/src/service/rooms/search/mod.rs#L343-L348)
+only at spaces and punctuation, so a Japanese phrase counts as one word.
+
+## What Slack can see
+
+The bridge does not name itself. Its requests carry the user agent of Firefox on
+Linux
+([misc.go](https://github.com/beeper/slackgo/blob/d53e399e6cfb/misc.go#L603)),
+while its websocket says `Go-http-client/1.1`. Slack's
+[audit log](https://docs.slack.dev/reference/audit-logs-api/anomalous-events-reference)
+has event types for an unexpected client, a user agent that does not match, an
+unexpected session cookie, scraping, more API calls than a normal client makes
+and an address of a cloud provider. On Enterprise plans some events can
+[end all sessions](https://slack.com/help/articles/37193054707603) of that
+person. Ending them for data scraping is on by default. That is a sign-out rather
+than a ban, but a workspace can also remove an account at any time.
+
+An address at home should stand out less than one of a cloud provider.
+
+## Not checked
+
+- Real Slack, and how long a session lasts there.
+- Speed and memory on the home server itself.
+- Tuwunel with the bridges for LINE, LinkedIn and Discord.
+- Attachments and threads.
+- Whether an open connection shows the person as active or changes the phone's
+  notifications.
