@@ -33,6 +33,10 @@ to a private server, check that its rules allow it, or leave it out.
 
 ## Keeping the agent from acting
 
+**Not used for Slack.** The owner wants no limit on writing
+([decision](slack-trial.md#decision)). This section stays for services where a
+mistake would cost more.
+
 These bridges act for a Matrix user only if that user signed in to the remote
 service. Messages, edits, reactions, read receipts and typing from anyone else
 are dropped
