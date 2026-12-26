@@ -1,8 +1,8 @@
 # One way to read LINE, Discord, LinkedIn and Slack
 
-Checked on 2026-12-26 by reading source code and documentation. Nothing was run
-and no account was signed in. The [LINE study](feasibility.md) covers LINE in
-detail.
+Checked on 2026-12-26 by reading source code and documentation. No account was
+signed in. A [trial with a stand-in for Slack](slack-trial.md) followed. The
+[LINE study](feasibility.md) covers LINE in detail.
 
 ## Conclusion
 
@@ -66,7 +66,9 @@ What it does not cover:
   when none exists. Whether merely receiving can reach that code is not known.
 
 The bridge does not invite the reader to new rooms by itself. A small script
-running as the owner has to do it.
+running as the owner has to do it. The trial found a way
+[without a reader account](slack-trial.md#receiver-without-an-account) that needs
+neither.
 
 ## Who runs the Matrix server
 
@@ -96,6 +98,10 @@ mautrix-discord has separate limits, all 0 by default.
 
 ## Suggested order
 
+The owner chose to use bridges and to start with **Slack**, as the service with
+the lowest risk to the account (2026-12-26 14:02 UTC (23:02 JST)). The order
+below was the suggestion before that.
+
 1. Matrix server and the LINE bridge, with the reader account. LINE has no
    approved way at all, so it gains the most. This also shows whether the server
    is little enough work to keep.
@@ -106,7 +112,8 @@ mautrix-discord has separate limits, all 0 by default.
 
 ## Not checked
 
-- Memory use of the whole set on a small home server.
+- Memory use on the home server itself. The trial measured about 240 MiB for the
+  server and the Slack bridge elsewhere.
 - Whether an existing MCP server for Matrix is good enough. A small read-only one
   may be simpler.
 - LinkedIn's own rules. Its help pages could not be read automatically.
