@@ -7,8 +7,9 @@ pages. **No LINE account was used and nothing was sent to LINE.** Claims marked
 ## Conclusion
 
 **Technically, yes.** Open-source clients from about three separate code bases
-(LINEJS, Beeper and Yomi) read a personal account as an extra device. Receiving new messages, decrypting them and reading without
-sending a read receipt are all covered by existing code.
+(LINEJS, Beeper and Yomi) read a personal account as an extra device. Receiving
+new messages, decrypting them and reading without sending a read receipt are all
+covered by existing code.
 
 Three limits remain:
 
@@ -94,6 +95,32 @@ is sending to a group that has no current key, which registers one. Two things d
 - It can also send, react and unsend. No option to turn those tools off was
   found in its code or README, and [any local process](https://github.com/stickerdaniel/line-mcp-server/blob/858e2e6/.github/SECURITY.md)
   can call them.
+
+### Through Matrix
+
+Added on 2026-12-26. Beeper is a Matrix server with bridges and its own apps.
+Its LINE bridge signs in as the same kind of extra Android device, so the
+account risk and the history limit do not change. There are two ways to use it:
+
+- **Beeper's service.** LINE is
+  [cloud only](https://beeper.helpjuice.com/beeper-on-device-vs-beeper-cloud-what-goes-to-beeper-servers),
+  so the bridge that holds the LINE session runs on Beeper's servers. AI access
+  comes from Beeper's [local API and MCP server](https://developers.beeper.com/desktop-api/).
+- **Everything self-hosted.** The [bridge](https://github.com/beeper/line) runs
+  with an own Matrix server such as Synapse, and an agent reads through the
+  Matrix client API. One user
+  [reported](https://x.com/ytp4n1994/status/2136470362871509181) running LINE,
+  Slack and LinkedIn this way on a small PC at home.
+
+| | Self-hosted Matrix | line-mcp-server |
+| --- | --- | --- |
+| Parts to run | Matrix server, its database, the bridge and an MCP server for Matrix | One process with SQLite |
+| Upkeep of the LINE part | Beeper, for its own customers. Already uses the working endpoint | One main author. Needs the gateway fix |
+| Other services | Bridges exist for Slack, Discord and more | LINE only |
+| Read only | The bridge sends to LINE what the Matrix user sends, including read receipts, so the agent's tools must leave both out | Sending tools must be removed |
+
+For LINE alone, line-mcp-server is the smaller system. Matrix is worth its extra
+parts when several services should share one interface.
 
 ## Account risk
 
