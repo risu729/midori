@@ -15,9 +15,10 @@ Slack.** The owner chose to use bridges and to start with Slack (2026-12-26
   reaction, typing notice, read receipt and sign-in attempt all stopped at the
   bridge.
 - Tuwunel's search does **not find Japanese words** inside a sentence, so an
-  agent needs its own search.
-- A simpler design works too: the Matrix server **pushes every message to a
-  read-only receiver**, which holds nothing it could write with.
+  agent has to read the chat or use another search.
+- **Two settings make the bridge one way**, even for the account that is signed
+  in to Slack. With them, neither a reader account nor a program of our own is
+  needed. See [One-way bridge](#one-way-bridge).
 
 ## Matrix server
 
@@ -92,13 +93,46 @@ The sign-in went through the bridge's
 instead of a chat message to its bot, so the Slack token never entered a Matrix
 room. The bridge keeps the token unencrypted in its own database.
 
+## One-way bridge
+
+A third trial kept only the owner's account and turned off everything the bridge
+passes on to Slack:
+
+- In the bridge, `permissions` gives the owner `{login: true}` and nothing else.
+  Without `send_events` the bridge
+  [drops](https://github.com/mautrix/go/blob/2c867a2/bridgev2/matrix/matrix.go#L36-L45)
+  messages, edits and reactions.
+- In the registration file that Tuwunel loads, both `receive_ephemeral` and
+  `de.sorunome.msc2409.push_ephemeral` are `false`, so Tuwunel never tells the
+  bridge about read receipts and typing.
+
+With the first setting alone, messages, edits and reactions stopped, but typing
+notices and `conversations.mark` still reached the stand-in. With both, a
+message, edit, typing notice, read receipt on an unread message and leaving a room
+all produced no Slack call that writes. New messages still arrived in Matrix.
+
+Tuwunel's `rooms.invites.auto_accept` and `auto_accept_local_only` put the owner
+into all bridged rooms without a client.
+
+An agent can then use an existing MCP server for Matrix with the owner's account.
+[matrix-mcp](https://github.com/mindroom-ai/matrix-mcp) 0.13.1 has tools to list
+rooms, read history, show unread messages and search. It also has tools that
+write, with no option to turn them off. They could change only the copy in Matrix,
+and a proxy in front can hide them. **It was read but not run.** Its HTTP mode
+wants a browser sign-in through the Matrix server, so how to connect it is open.
+Tuwunel has no MCP server of its own.
+
+This is now the suggested design. The receiver above remains an option if search
+inside Japanese sentences becomes necessary.
+
 ## Search
 
 After a message containing `明日の会議メモを共有します` arrived, the server's
 search for `会議` and `会議メモ` returned nothing. `履歴`, a separate word in
 the test messages, was found. Tuwunel
 [splits text](https://github.com/matrix-construct/tuwunel/blob/72fdf30/src/service/rooms/search/mod.rs#L343-L348)
-only at spaces and punctuation, so a Japanese phrase counts as one word.
+only at spaces and punctuation, so a Japanese phrase counts as one word. Searching
+for the whole phrase `未読の連絡` found it, and `未読` did not.
 
 ## What Slack can see
 
