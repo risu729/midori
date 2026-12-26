@@ -67,8 +67,7 @@ What it does not cover:
 
 The bridge does not invite the reader to new rooms by itself. A small script
 running as the owner has to do it. The trial found a way
-[without a reader account](slack-trial.md#receiver-without-an-account) that needs
-neither.
+[without a reader account](slack-trial.md#one-way-bridge) that needs neither.
 
 ## Who runs the Matrix server
 
