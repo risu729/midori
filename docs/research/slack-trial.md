@@ -16,9 +16,22 @@ Slack.** The owner chose to use bridges and to start with Slack (2026-12-26
   bridge.
 - Tuwunel's search does **not find Japanese words** inside a sentence, so an
   agent has to read the chat or use another search.
-- **Two settings make the bridge one way**, even for the account that is signed
-  in to Slack. With them, neither a reader account nor a program of our own is
-  needed. See [One-way bridge](#one-way-bridge).
+- Two settings could make the bridge [one way](#one-way-bridge), even for the
+  account that is signed in to Slack.
+
+## Decision
+
+The owner wants **no limit on writing** (2026-12-26 14:47 UTC (23:47 JST)). An
+agent may use the owner's Matrix account with reading and writing tools, so
+neither the reader account nor the one-way settings are used. What remains is:
+
+- Tuwunel, the Slack bridge and an existing MCP server for Matrix. midori needs no
+  program of its own.
+- Federation and open registration off, and only the owner under the bridge's
+  `permissions`. These keep other people out and do not limit the owner.
+
+Messages, edits, reactions and read receipts sent through this account appear in
+Slack as the owner's own. Where it runs is not decided yet.
 
 ## Matrix server
 
@@ -114,16 +127,22 @@ all produced no Slack call that writes. New messages still arrived in Matrix.
 Tuwunel's `rooms.invites.auto_accept` and `auto_accept_local_only` put the owner
 into all bridged rooms without a client.
 
-An agent can then use an existing MCP server for Matrix with the owner's account.
-[matrix-mcp](https://github.com/mindroom-ai/matrix-mcp) 0.13.1 has tools to list
-rooms, read history, show unread messages and search. It also has tools that
-write, with no option to turn them off. They could change only the copy in Matrix,
-and a proxy in front can hide them. **It was read but not run.** Its HTTP mode
-wants a browser sign-in through the Matrix server, so how to connect it is open.
-Tuwunel has no MCP server of its own.
+The owner decided against these limits. They are kept here in case that changes.
 
-This is now the suggested design. The receiver above remains an option if search
-inside Japanese sentences becomes necessary.
+## Connecting agents
+
+[matrix-mcp](https://github.com/mindroom-ai/matrix-mcp) 0.13.1 has tools to list
+rooms, read history, show unread messages, search, send and mark as read. **It was
+read but not run.** Tuwunel has no MCP server of its own.
+
+Over HTTP it signs in each client through the Matrix server's browser sign-in
+([hosted.md](https://github.com/mindroom-ai/matrix-mcp/blob/f85f3f3/docs/hosted.md)).
+Tuwunel offers that once it has an
+[identity provider](https://github.com/matrix-construct/tuwunel/blob/72fdf30/docs/authentication/providers.md),
+which can be any OpenID Connect service. A provider marked `trusted`, with
+`registration` off, can sign in to the existing owner account. The sign-in page
+and the MCP server then need addresses that the owner's browser and the MCP client
+can reach. This has to be tested before use.
 
 ## Search
 
