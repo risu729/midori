@@ -117,10 +117,12 @@ account risk and the history limit do not change. There are two ways to use it:
 | Parts to run | Matrix server, its database, the bridge and an MCP server for Matrix | One process with SQLite |
 | Upkeep of the LINE part | Beeper, for its own customers. Already uses the working endpoint | One main author. Needs the gateway fix |
 | Other services | Bridges exist for Slack, Discord and more | LINE only |
-| Read only | The bridge sends to LINE what the Matrix user sends, including read receipts, so the agent's tools must leave both out | Sending tools must be removed |
+| Read only | The bridge sends on what the owner's Matrix user sends, including read receipts. A [separate account for the agent](several-services.md#keeping-the-agent-from-acting) prevents both | Sending tools must be removed |
 
 For LINE alone, line-mcp-server is the smaller system. Matrix is worth its extra
 parts when several services should share one interface.
+[One way to read LINE, Discord, LinkedIn and Slack](several-services.md) compares
+that case.
 
 ## Account risk
 
@@ -166,6 +168,9 @@ account risk is not acceptable. It was not studied in detail.
    that it never will.
 
 ## Suggested next step
+
+This applies if only LINE is wanted. For several services, see the
+[suggested order](several-services.md#suggested-order) there.
 
 Before building anything else, try line-mcp-server with the gateway
 setting fixed and its sending tools removed, on a machine that is always on, for
